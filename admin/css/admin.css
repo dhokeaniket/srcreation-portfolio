@@ -84,6 +84,27 @@
 .form-msg.success { color: #4caf50; }
 .form-msg.error { color: #f44336; }
 
+/* ===== ICON PICKER ===== */
+.icon-picker {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;
+}
+.icon-picker span {
+  width: 36px; height: 36px; border: 1px solid rgba(255,255,255,0.1);
+  display: flex; align-items: center; justify-content: center;
+  color: #888; cursor: pointer; transition: all 0.2s; font-size: 0.9rem;
+}
+.icon-picker span:hover, .icon-picker span.selected {
+  border-color: #c9a84c; color: #c9a84c; background: rgba(201,168,76,0.1);
+}
+
+/* ===== SERVICE LIVE PREVIEW ===== */
+.svc-preview {
+  display: flex; align-items: center; gap: 1.2rem;
+  background: rgba(201,168,76,0.06); border: 1px solid rgba(201,168,76,0.2);
+  padding: 1rem 1.5rem; margin-top: 1rem; border-left: 3px solid #c9a84c;
+}
+.svc-preview-icon { font-size: 1.8rem; color: #c9a84c; min-width: 30px; text-align: center; }
+
 /* ===== UPLOAD TABS ===== */
 .upload-tabs { display: flex; gap: 0; margin-bottom: 1rem; border: 1px solid rgba(255,255,255,0.1); }
 .upload-tab { flex: 1; padding: 0.7rem; background: none; border: none; color: #888; font-size: 0.78rem; font-family: 'Montserrat', sans-serif; cursor: pointer; transition: all 0.3s; letter-spacing: 0.05em; }

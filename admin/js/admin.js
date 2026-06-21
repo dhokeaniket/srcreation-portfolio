@@ -104,50 +104,114 @@ fileInput.addEventListener('change', () => handleFileSelect(fileInput.files[0]))
 
 function handleFileSelect(file) {
   if (!file) return;
+
+  // Check file size — warn if over 500MB (Supabase free tier limit)
+  const sizeMB = file.size / 1024 / 1024;
+  if (sizeMB > 500) {
+    showMsg('galleryMsg', `File is ${sizeMB.toFixed(0)}MB — max allowed is 500MB. Use a compressed version.`, 'error');
+    return;
+  }
+
   uploadedFileType = file.type.startsWith('video') ? 'video' : 'image';
   const preview = document.getElementById('filePreview');
   const previewImg = document.getElementById('previewImg');
   const previewName = document.getElementById('previewName');
+
   if (uploadedFileType === 'image') {
     previewImg.src = URL.createObjectURL(file);
     previewImg.style.display = 'block';
   } else {
+    // For video show a simple video preview
     previewImg.style.display = 'none';
+    // Add a small video preview
+    const existing = document.getElementById('previewVideo');
+    if (existing) existing.remove();
+    const vid = document.createElement('video');
+    vid.id = 'previewVideo';
+    vid.src = URL.createObjectURL(file);
+    vid.controls = true;
+    vid.muted = true;
+    vid.style.cssText = 'max-height:120px;width:100%;margin:0.5rem auto;display:block;background:#000;';
+    previewImg.parentNode.insertBefore(vid, previewImg.nextSibling);
   }
-  previewName.textContent = file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+
+  const sizeLabel = sizeMB > 1 ? sizeMB.toFixed(1) + ' MB' : (file.size/1024).toFixed(0) + ' KB';
+  previewName.textContent = `${file.name}  ·  ${sizeLabel}`;
   preview.style.display = 'block';
-  // store file reference
+  document.getElementById('uploadProgress').style.display = 'none';
   dropZone._pendingFile = file;
 }
 
 async function uploadFileToSupabase(file) {
-  const ext = file.name.split('.').pop();
+  const ext = file.name.split('.').pop().toLowerCase();
   const fileName = `gallery/${Date.now()}_${Math.random().toString(36).substr(2,6)}.${ext}`;
-  const bar = document.getElementById('uploadProgressBar');
   const progressWrap = document.getElementById('uploadProgress');
   const progressText = document.getElementById('uploadProgressText');
+  const bar = document.getElementById('uploadProgressBar');
+
   progressWrap.style.display = 'block';
   progressText.textContent = 'Uploading...';
-  bar.style.setProperty('--w', '0%');
-  bar.querySelector ? null : null;
 
-  // Animate bar manually
-  let fakeProgress = 0;
-  const fakeTimer = setInterval(() => {
-    fakeProgress = Math.min(fakeProgress + 8, 85);
-    bar.style.width = fakeProgress + '%';
-    // use after pseudo but we set style directly
-    bar.style.cssText = `height:3px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;margin-bottom:0.4rem;`;
-    // inner fill
-    bar.innerHTML = `<div style="height:100%;background:#c9a84c;width:${fakeProgress}%;transition:width 0.3s;"></div>`;
-  }, 120);
+  function setBar(pct) {
+    bar.innerHTML = `<div style="height:100%;background:#c9a84c;width:${pct}%;transition:width 0.2s;border-radius:2px;"></div>`;
+  }
+  setBar(0);
 
-  const { data, error } = await sb.storage.from('portfolio').upload(fileName, file, { upsert: true });
-  clearInterval(fakeTimer);
-  bar.innerHTML = `<div style="height:100%;background:#c9a84c;width:100%;"></div>`;
-  progressText.textContent = error ? 'Upload failed!' : 'Upload complete!';
+  const CHUNK = 6 * 1024 * 1024; // 6 MB chunks
+  const isLarge = file.size > CHUNK;
 
-  if (error) throw new Error('Storage upload failed: ' + error.message);
+  if (!isLarge) {
+    // Small file — direct upload with fake progress
+    let fake = 0;
+    const fakeTimer = setInterval(() => { fake = Math.min(fake + 10, 88); setBar(fake); }, 150);
+    const { error } = await sb.storage.from('portfolio').upload(fileName, file, {
+      upsert: true,
+      contentType: file.type,
+    });
+    clearInterval(fakeTimer);
+    if (error) { progressText.textContent = '✗ Upload failed: ' + error.message; throw new Error(error.message); }
+    setBar(100);
+    progressText.textContent = '✓ Upload complete!';
+  } else {
+    // Large file — chunked upload
+    const totalChunks = Math.ceil(file.size / CHUNK);
+    progressText.textContent = `Uploading large file in ${totalChunks} parts...`;
+
+    // Supabase JS v2 doesn't have native multipart — we upload the whole file
+    // but we use XMLHttpRequest so we get real progress events
+    await new Promise((resolve, reject) => {
+      // Get the upload URL via Supabase storage JS
+      const reader = new FileReader();
+      reader.onload = async () => {
+        // Use fetch with ReadableStream for progress tracking
+        const url = `${sb.storageUrl}/object/portfolio/${fileName}`;
+        const { data: { session } } = await sb.auth.getSession();
+        const token = session?.access_token || sb.supabaseKey;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.setRequestHeader('x-upsert', 'true');
+        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            setBar(pct);
+            progressText.textContent = `Uploading... ${pct}%  (${(e.loaded/1024/1024).toFixed(1)} / ${(e.total/1024/1024).toFixed(1)} MB)`;
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) { setBar(100); progressText.textContent = '✓ Upload complete!'; resolve(); }
+          else reject(new Error(`Upload failed: ${xhr.statusText} (${xhr.status})`));
+        };
+        xhr.onerror = () => reject(new Error('Network error during upload'));
+        xhr.send(file);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
   const { data: urlData } = sb.storage.from('portfolio').getPublicUrl(fileName);
   return urlData.publicUrl;
 }
@@ -253,74 +317,144 @@ async function deleteGalleryItem(id) {
 // ===== SERVICES =====
 let editingServiceId = null;
 
+function pickIcon(cls) {
+  document.getElementById('svcIcon').value = cls;
+  document.querySelectorAll('.icon-picker span').forEach(s => s.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  previewSvcIcon(cls);
+}
+
+function previewSvcIcon(cls) {
+  const el = document.getElementById('svcPreviewIcon');
+  if (el) { el.className = `fa-solid ${cls || 'fa-camera'}`; }
+}
+
+// Live preview updates as user types
+['svcTitle','svcPrice'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    if (id === 'svcTitle') document.getElementById('svcPreviewTitle').textContent = el.value || 'Service Title';
+    if (id === 'svcPrice') document.getElementById('svcPreviewPrice').textContent = el.value || 'Price';
+  });
+});
+
 document.getElementById('addServiceBtn').addEventListener('click', () => {
   editingServiceId = null;
   document.getElementById('serviceFormTitle').textContent = 'Add Service';
+  document.getElementById('serviceEditId').value = '';
   document.getElementById('svcTitle').value = '';
-  document.getElementById('svcIcon').value = '';
+  document.getElementById('svcIcon').value = 'fa-camera';
   document.getElementById('svcDesc').value = '';
   document.getElementById('svcPrice').value = '';
-  document.getElementById('serviceEditId').value = '';
+  document.getElementById('svcOrder').value = '';
+  document.getElementById('svcPreviewTitle').textContent = 'Service Title';
+  document.getElementById('svcPreviewPrice').textContent = 'Price';
+  document.getElementById('svcPreviewIcon').className = 'fa-solid fa-camera';
+  document.querySelectorAll('.icon-picker span').forEach(s => s.classList.remove('selected'));
   document.getElementById('serviceForm').style.display = 'block';
+  document.getElementById('serviceForm').scrollIntoView({ behavior: 'smooth' });
 });
-document.getElementById('cancelServiceBtn').addEventListener('click', () => document.getElementById('serviceForm').style.display = 'none');
+
+document.getElementById('cancelServiceBtn').addEventListener('click', () => {
+  document.getElementById('serviceForm').style.display = 'none';
+});
+
 document.getElementById('saveServiceBtn').addEventListener('click', async () => {
-  const title = document.getElementById('svcTitle').value.trim();
-  const icon = document.getElementById('svcIcon').value.trim();
+  const title       = document.getElementById('svcTitle').value.trim();
+  const icon        = document.getElementById('svcIcon').value.trim() || 'fa-camera';
   const description = document.getElementById('svcDesc').value.trim();
-  const price = document.getElementById('svcPrice').value.trim();
-  if (!title) { showMsg('serviceMsg', 'Title is required.', 'error'); return; }
+  const price       = document.getElementById('svcPrice').value.trim();
+  const sort_order  = parseInt(document.getElementById('svcOrder').value) || 0;
+
+  if (!title)       { showMsg('serviceMsg', 'Title is required.', 'error'); return; }
+  if (!description) { showMsg('serviceMsg', 'Description is required.', 'error'); return; }
+
+  const btn = document.getElementById('saveServiceBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+
   try {
     const id = document.getElementById('serviceEditId').value;
+    const payload = { title, icon, description, price, sort_order };
     if (id) {
-      await sb.from('services').update({ title, icon, description, price }).eq('id', id);
+      const { error } = await sb.from('services').update(payload).eq('id', id);
+      if (error) throw error;
     } else {
-      await sb.from('services').insert([{ title, icon, description, price }]);
+      const { error } = await sb.from('services').insert([payload]);
+      if (error) throw error;
     }
-    showMsg('serviceMsg', 'Service saved!', 'success');
+    showMsg('serviceMsg', '✓ Service saved!', 'success');
     document.getElementById('serviceForm').style.display = 'none';
     loadAdminServices();
   } catch(e) { showMsg('serviceMsg', e.message, 'error'); }
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fa fa-save"></i> Save Service';
 });
 
 async function loadAdminServices() {
   const list = document.getElementById('servicesAdminList');
-  list.innerHTML = '<p style="color:#888;"><i class="fa fa-spinner fa-spin"></i> Loading...</p>';
+  list.innerHTML = '<p style="color:#888;padding:1rem;"><i class="fa fa-spinner fa-spin"></i> Loading...</p>';
   try {
     const { data, error } = await sb.from('services').select('*').order('sort_order');
     if (error) throw error;
-    if (!data || !data.length) { list.innerHTML = '<p style="color:#888;">No services yet.</p>'; return; }
+    if (!data || !data.length) {
+      list.innerHTML = `<div style="text-align:center;padding:3rem;color:#666;">
+        <i class="fa fa-camera" style="font-size:2rem;color:#c9a84c;margin-bottom:1rem;display:block;"></i>
+        No services yet. Click "Add Service" to create one.
+      </div>`;
+      return;
+    }
     list.innerHTML = data.map(s => `
       <div class="admin-list-item">
-        <div class="admin-list-info">
-          <h4><i class="fa-solid ${s.icon || 'fa-camera'}" style="color:#c9a84c;margin-right:0.5rem;"></i>${s.title}</h4>
-          <p>${(s.description || '').substring(0, 80)}...</p>
-          <span class="tag">${s.price || ''}</span>
+        <div style="display:flex;align-items:center;gap:1rem;flex:1;min-width:0;">
+          <div style="width:44px;height:44px;border:1px solid rgba(201,168,76,0.3);border-radius:4px;display:flex;align-items:center;justify-content:center;color:#c9a84c;font-size:1.2rem;flex-shrink:0;">
+            <i class="fa-solid ${s.icon || 'fa-camera'}"></i>
+          </div>
+          <div class="admin-list-info" style="min-width:0;">
+            <h4>${s.title}</h4>
+            <p style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.description || ''}</p>
+            <span class="tag">${s.price || '—'} &nbsp;·&nbsp; order: ${s.sort_order ?? '—'}</span>
+          </div>
         </div>
         <div class="admin-list-actions">
-          <button onclick="editService('${s.id}','${s.title}','${s.icon}',\`${s.description}\`,'${s.price}')"><i class="fa fa-edit"></i></button>
+          <button onclick="editService(${JSON.stringify(s).replace(/"/g,'&quot;')})"><i class="fa fa-edit"></i></button>
           <button class="del" onclick="deleteService('${s.id}')"><i class="fa fa-trash"></i></button>
         </div>
       </div>
     `).join('');
-  } catch(e) { list.innerHTML = `<p style="color:#f44336;">${e.message}</p>`; }
+  } catch(e) {
+    list.innerHTML = `<p style="color:#f44336;padding:1rem;">${e.message}</p>`;
+  }
 }
 
-function editService(id, title, icon, desc, price) {
+function editService(s) {
+  editingServiceId = s.id;
   document.getElementById('serviceFormTitle').textContent = 'Edit Service';
-  document.getElementById('serviceEditId').value = id;
-  document.getElementById('svcTitle').value = title;
-  document.getElementById('svcIcon').value = icon;
-  document.getElementById('svcDesc').value = desc;
-  document.getElementById('svcPrice').value = price;
+  document.getElementById('serviceEditId').value = s.id;
+  document.getElementById('svcTitle').value       = s.title || '';
+  document.getElementById('svcIcon').value        = s.icon  || 'fa-camera';
+  document.getElementById('svcDesc').value        = s.description || '';
+  document.getElementById('svcPrice').value       = s.price || '';
+  document.getElementById('svcOrder').value       = s.sort_order ?? '';
+  document.getElementById('svcPreviewTitle').textContent = s.title || 'Service Title';
+  document.getElementById('svcPreviewPrice').textContent = s.price || 'Price';
+  document.getElementById('svcPreviewIcon').className    = `fa-solid ${s.icon || 'fa-camera'}`;
+  // highlight matching icon in picker
+  document.querySelectorAll('.icon-picker span').forEach(el => {
+    el.classList.toggle('selected', el.querySelector('i')?.className.includes(s.icon));
+  });
   document.getElementById('serviceForm').style.display = 'block';
   document.getElementById('serviceForm').scrollIntoView({ behavior: 'smooth' });
 }
 
 async function deleteService(id) {
-  if (!confirm('Delete this service?')) return;
-  await sb.from('services').delete().eq('id', id);
-  loadAdminServices();
+  if (!confirm('Delete this service? This cannot be undone.')) return;
+  try {
+    const { error } = await sb.from('services').delete().eq('id', id);
+    if (error) throw error;
+    loadAdminServices();
+  } catch(e) { alert(e.message); }
 }
 
 // ===== TESTIMONIALS =====

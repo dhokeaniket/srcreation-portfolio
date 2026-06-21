@@ -82,10 +82,10 @@
           <div id="tabFile" class="upload-tab-content active">
             <div class="file-drop-zone" id="dropZone">
               <i class="fa fa-cloud-upload-alt"></i>
-              <p>Drag & drop photo/video here</p>
-              <span>or</span>
+              <p>Drag & drop photo or video here</p>
+              <span>JPG, PNG, WebP, MP4, MOV, AVI, MKV — up to 500MB</span>
               <label class="btn-outline" for="fileInput" style="cursor:pointer;margin-top:0.5rem;display:inline-block;">Browse Files</label>
-              <input type="file" id="fileInput" accept="image/*,video/*" style="display:none;"/>
+              <input type="file" id="fileInput" accept="image/*,video/mp4,video/mov,video/avi,video/mkv,video/webm,video/*" style="display:none;"/>
             </div>
             <div id="filePreview" style="display:none;margin-top:1rem;text-align:center;">
               <img id="previewImg" style="max-height:160px;margin:0 auto;border:1px solid rgba(201,168,76,0.3);"/>
@@ -122,21 +122,69 @@
           <h2>Services Manager</h2>
           <button class="btn-primary" id="addServiceBtn"><i class="fa fa-plus"></i> Add Service</button>
         </div>
+
         <div id="serviceForm" class="upload-form" style="display:none;">
           <h3 id="serviceFormTitle">Add Service</h3>
           <input type="hidden" id="serviceEditId"/>
+
           <div class="form-row">
-            <input type="text" id="svcTitle" placeholder="Service Title" />
-            <input type="text" id="svcIcon" placeholder="FontAwesome icon class (e.g. fa-camera)" />
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <label style="font-size:0.7rem;color:#888;letter-spacing:0.1em;text-transform:uppercase;">Service Title *</label>
+              <input type="text" id="svcTitle" placeholder="e.g. Portrait Photography" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <label style="font-size:0.7rem;color:#888;letter-spacing:0.1em;text-transform:uppercase;">Price</label>
+              <input type="text" id="svcPrice" placeholder="e.g. Starting ₹5,000" />
+            </div>
           </div>
-          <textarea id="svcDesc" placeholder="Description" rows="3"></textarea>
-          <input type="text" id="svcPrice" placeholder="Price (e.g. Starting ₹5,000)" />
-          <div class="upload-actions">
-            <button class="btn-primary" id="saveServiceBtn">Save</button>
+
+          <div style="display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;">
+            <label style="font-size:0.7rem;color:#888;letter-spacing:0.1em;text-transform:uppercase;">Description *</label>
+            <textarea id="svcDesc" placeholder="Describe this service..." rows="3"></textarea>
+          </div>
+
+          <div class="form-row" style="align-items:flex-end;">
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <label style="font-size:0.7rem;color:#888;letter-spacing:0.1em;text-transform:uppercase;">Icon <span style="color:#666;">(FontAwesome class)</span></label>
+              <input type="text" id="svcIcon" placeholder="fa-camera" oninput="previewSvcIcon(this.value)"/>
+              <!-- Quick pick icons -->
+              <div class="icon-picker">
+                <span onclick="pickIcon('fa-camera')"><i class="fa-solid fa-camera"></i></span>
+                <span onclick="pickIcon('fa-film')"><i class="fa-solid fa-film"></i></span>
+                <span onclick="pickIcon('fa-heart')"><i class="fa-solid fa-heart"></i></span>
+                <span onclick="pickIcon('fa-mountain')"><i class="fa-solid fa-mountain"></i></span>
+                <span onclick="pickIcon('fa-calendar-star')"><i class="fa-solid fa-calendar-star"></i></span>
+                <span onclick="pickIcon('fa-photo-film')"><i class="fa-solid fa-photo-film"></i></span>
+                <span onclick="pickIcon('fa-ring')"><i class="fa-solid fa-ring"></i></span>
+                <span onclick="pickIcon('fa-users')"><i class="fa-solid fa-users"></i></span>
+                <span onclick="pickIcon('fa-star')"><i class="fa-solid fa-star"></i></span>
+                <span onclick="pickIcon('fa-video')"><i class="fa-solid fa-video"></i></span>
+                <span onclick="pickIcon('fa-image')"><i class="fa-solid fa-image"></i></span>
+                <span onclick="pickIcon('fa-wand-magic-sparkles')"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.4rem;">
+              <label style="font-size:0.7rem;color:#888;letter-spacing:0.1em;text-transform:uppercase;">Sort Order</label>
+              <input type="number" id="svcOrder" placeholder="1" min="0" style="width:100px;"/>
+            </div>
+          </div>
+
+          <!-- Live preview card -->
+          <div class="svc-preview" id="svcPreview">
+            <div class="svc-preview-icon"><i class="fa-solid fa-camera" id="svcPreviewIcon"></i></div>
+            <div>
+              <div id="svcPreviewTitle" style="font-size:1rem;font-family:'Cormorant Garamond',serif;color:#fff;">Service Title</div>
+              <div id="svcPreviewPrice" style="font-size:0.85rem;color:#c9a84c;margin-top:0.2rem;">Price</div>
+            </div>
+          </div>
+
+          <div class="upload-actions" style="margin-top:1.2rem;">
+            <button class="btn-primary" id="saveServiceBtn"><i class="fa fa-save"></i> Save Service</button>
             <button class="btn-outline" id="cancelServiceBtn">Cancel</button>
           </div>
           <p class="form-msg" id="serviceMsg"></p>
         </div>
+
         <div id="servicesAdminList"></div>
       </section>
 
