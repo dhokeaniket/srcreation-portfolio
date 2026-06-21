@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SR Creation | Photography & Videography</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- PAGE TRANSITION -->
+  <div class="page-transition"></div>
+
+  <!-- CURSOR -->
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="gold-glow" id="goldGlow"></div>
+
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-inner">
+      <span>SR</span><span class="loader-dot">.</span><span>CREATION</span>
+    </div>
+    <div class="loader-bar"></div>
+  </div>
+
+  <!-- NAV -->
+  <nav id="navbar">
+    <div class="nav-logo">SR<span>.</span>CREATION</div>
+    <ul class="nav-links">
+      <li><a href="#home">Home</a></li>
+      <li><a href="#gallery">Work</a></li>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+      <a href="admin/login.html" class="nav-admin-btn"><i class="fa fa-lock"></i></a>
+      <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#home">Home</a>
+    <a href="#gallery">Work</a>
+    <a href="#services">Services</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+    <a href="admin/login.html">Admin</a>
+  </div>
+
+  <!-- HERO -->
+  <section id="home" class="hero">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-overlay"></div>
+    <canvas id="particles"></canvas>
+    <div class="hero-content">
+      <p class="hero-tagline">Photography & Videography</p>
+      <h1 class="hero-title">CAPTURING<br/><span>MOMENTS</span><br/>THAT LAST</h1>
+      <p class="hero-sub">Visual storytelling through the lens of passion and precision.</p>
+      <div class="hero-btns">
+        <a href="#gallery" class="btn-primary">View Work</a>
+        <a href="#contact" class="btn-outline">Book a Session</a>
+      </div>
+    </div>
+    <div class="hero-scroll"><span></span></div>
+  </section>
+
+  <!-- STATS -->
+  <section class="stats">
+    <div class="stat-item reveal reveal-delay-1"><span class="stat-num" data-target="500">0</span><span>+</span><p>Projects Done</p></div>
+    <div class="stat-item reveal reveal-delay-2"><span class="stat-num" data-target="200">0</span><span>+</span><p>Happy Clients</p></div>
+    <div class="stat-item reveal reveal-delay-3"><span class="stat-num" data-target="5">0</span><span>+</span><p>Years Experience</p></div>
+    <div class="stat-item reveal reveal-delay-4"><span class="stat-num" data-target="15">0</span><span>+</span><p>Awards Won</p></div>
+  </section>
+
+  <!-- GALLERY — Horizontal Scroll Slider -->
+  <section id="gallery" class="gallery-section">
+    <div class="section-header reveal">
+      <p class="section-tag">Portfolio</p>
+      <h2>MY WORK</h2>
+    </div>
+    <div class="gallery-filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="portrait">Portrait</button>
+      <button class="filter-btn" data-filter="landscape">Landscape</button>
+      <button class="filter-btn" data-filter="couple">Couple</button>
+      <button class="filter-btn" data-filter="event">Event</button>
+    </div>
+    <!-- Slider wrapper -->
+    <div class="gallery-slider-wrap">
+      <button class="slider-arrow slider-prev" id="sliderPrev"><i class="fa fa-chevron-left"></i></button>
+      <div class="gallery-slider" id="gallerySlider">
+        <div class="gallery-loading"><i class="fa fa-spinner fa-spin"></i> Loading...</div>
+      </div>
+      <button class="slider-arrow slider-next" id="sliderNext"><i class="fa fa-chevron-right"></i></button>
+    </div>
+    <!-- Drag hint -->
+    <p class="slider-hint"><i class="fa fa-arrows-left-right"></i> Drag or use arrows to browse</p>
+  </section>
+
+  <!-- VIDEO SECTION -->
+  <section id="videos" class="video-section">
+    <div class="section-header reveal">
+      <p class="section-tag">Cinematic Work</p>
+      <h2>VIDEOS</h2>
+    </div>
+    <div class="video-grid" id="videoGrid">
+      <!-- Sample video card -->
+      <div class="video-card" data-src="https://www.w3schools.com/html/mov_bbb.mp4" data-title="Sample Cinematic Reel" data-index="0">
+        <div class="video-thumb">
+          <img src="https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&q=80" alt="Sample Reel"/>
+          <div class="video-play-btn"><i class="fa fa-play"></i></div>
+          <div class="video-duration">0:32</div>
+        </div>
+        <div class="video-info">
+          <h4>Sample Cinematic Reel</h4>
+          <span>Cinematic · SR Creation</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEO LIGHTBOX -->
+  <div id="videoLightbox" class="lightbox">
+    <div class="lightbox-overlay" id="videoLbOverlay"></div>
+    <div class="lightbox-content video-lb-content">
+      <button class="lightbox-close" id="videoLbClose"><i class="fa fa-times"></i></button>
+      <div id="videoLbMedia"></div>
+      <div class="lightbox-info">
+        <h3 id="videoLbTitle"></h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO LIGHTBOX -->
+  <div id="lightbox" class="lightbox">
+    <div class="lightbox-overlay" id="lightboxOverlay"></div>
+    <div class="lightbox-content">
+      <button class="lightbox-close" id="lightboxClose"><i class="fa fa-times"></i></button>
+      <button class="lightbox-prev" id="lightboxPrev"><i class="fa fa-chevron-left"></i></button>
+      <button class="lightbox-next" id="lightboxNext"><i class="fa fa-chevron-right"></i></button>
+      <div id="lightboxMedia"></div>
+      <div class="lightbox-info">
+        <h3 id="lightboxTitle"></h3>
+        <p id="lightboxCategory"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVICES -->
+  <section id="services" class="services-section">
+    <div class="section-header reveal">
+      <p class="section-tag">What I Offer</p>
+      <h2>SERVICES</h2>
+    </div>
+    <div class="services-grid" id="servicesGrid">
+      <!-- loaded from Supabase or defaults -->
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about" class="about-section">
+    <div class="about-img reveal reveal-left">
+      <div class="about-img-frame" id="aboutImg">
+        <img src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&q=80" alt="Photographer" id="aboutPhoto"/>
+      </div>
+    </div>
+    <div class="about-text reveal reveal-right">
+      <p class="section-tag">About Me</p>
+      <h2 id="aboutTitle">THE ARTIST BEHIND THE LENS</h2>
+      <p id="aboutBio">I'm a passionate photographer and videographer with over 5 years of experience capturing life's most precious moments. Based in India, I specialize in portrait, landscape, couple, and event photography — blending cinematic visuals with raw emotion.</p>
+      <div class="about-skills">
+        <span>Portrait</span><span>Landscape</span><span>Couple</span><span>Event</span><span>Cinematic Video</span><span>Color Grading</span>
+      </div>
+      <a href="#contact" class="btn-primary">Work With Me</a>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="testimonials-section">
+    <div class="section-header reveal">
+      <p class="section-tag">Client Love</p>
+      <h2>TESTIMONIALS</h2>
+    </div>
+    <div class="testimonials-track" id="testimonialsTrack">
+      <!-- loaded dynamically -->
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="contact-section">
+    <div class="section-header reveal">
+      <p class="section-tag">Get In Touch</p>
+      <h2>BOOK A SESSION</h2>
+    </div>
+    <div class="contact-wrapper">
+      <div class="contact-info">
+        <div class="contact-info-item"><i class="fa fa-envelope"></i><span id="contactEmail">srcreation11.in@gmail.com</span></div>
+        <div class="contact-info-item"><i class="fa fa-phone"></i><span id="contactPhone">+91 98343 81693</span></div>
+        <div class="contact-info-item"><i class="fa fa-map-marker-alt"></i><span id="contactLocation">India</span></div>
+        <div class="contact-socials">
+          <a href="https://www.instagram.com/sr_creation11" id="socialInsta" target="_blank"><i class="fab fa-instagram"></i></a>
+          <a href="https://wa.me/919834381693" id="socialWhatsapp" target="_blank"><i class="fab fa-whatsapp"></i></a>
+          <a href="mailto:srcreation11.in@gmail.com" id="socialMail" target="_blank"><i class="fa fa-envelope"></i></a>
+          <a href="#" id="socialYt" target="_blank"><i class="fab fa-youtube"></i></a>
+          <a href="#" id="socialFb" target="_blank"><i class="fab fa-facebook"></i></a>
+        </div>
+      </div>
+      <form class="contact-form" id="contactForm">
+        <div class="form-row">
+          <input type="text" id="cfName" placeholder="Your Name" required/>
+          <input type="email" id="cfEmail" placeholder="Your Email" required/>
+        </div>
+        <input type="text" id="cfSubject" placeholder="Subject"/>
+        <select id="cfService">
+          <option value="">Select Service</option>
+          <option>Portrait Photography</option>
+          <option>Landscape Photography</option>
+          <option>Couple Photography</option>
+          <option>Event Photography</option>
+          <option>Cinematic Videography</option>
+          <option>Other</option>
+        </select>
+        <textarea id="cfMessage" placeholder="Your Message" rows="5" required></textarea>
+        <button type="submit" class="btn-primary">Send Message <i class="fa fa-paper-plane"></i></button>
+        <p class="form-msg" id="formMsg"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-logo">SR<span>.</span>CREATION</div>
+    <p>Photography & Videography</p>
+    <p class="footer-copy">&copy; <span id="footerYear"></span> SR Creation. All rights reserved.</p>
+  </footer>
+
+  <!-- WHATSAPP FLOAT -->
+  <a href="https://wa.me/919834381693?text=Hi%20SR%20Creation!%20I%20want%20to%20book%20a%20session." class="whatsapp-float" target="_blank">
+    <i class="fab fa-whatsapp"></i>
+  </a>
+
+  <!-- BACK TO TOP -->
+  <button class="back-top" id="backTop"><i class="fa fa-arrow-up"></i></button>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/cursor.js"></script>
+</body>
+</html>

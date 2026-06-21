@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard | SR Creation Admin</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="css/admin.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body class="admin-body">
+  <!-- CURSOR -->
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">SR<span>.</span>CREATION</div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-section="dashboard"><i class="fa fa-chart-line"></i><span>Dashboard</span></a>
+      <a href="#" class="nav-item" data-section="gallery"><i class="fa fa-images"></i><span>Gallery</span></a>
+      <a href="#" class="nav-item" data-section="services"><i class="fa fa-camera"></i><span>Services</span></a>
+      <a href="#" class="nav-item" data-section="testimonials"><i class="fa fa-star"></i><span>Testimonials</span></a>
+      <a href="#" class="nav-item" data-section="contacts"><i class="fa fa-envelope"></i><span>Messages</span><span class="badge" id="msgBadge"></span></a>
+      <a href="#" class="nav-item" data-section="settings"><i class="fa fa-cog"></i><span>Settings</span></a>
+    </nav>
+    <button class="sidebar-logout" id="logoutBtn"><i class="fa fa-sign-out-alt"></i><span>Logout</span></button>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="admin-main">
+    <!-- TOP BAR -->
+    <header class="admin-topbar">
+      <button class="sidebar-toggle" id="sidebarToggle"><i class="fa fa-bars"></i></button>
+      <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      <div class="topbar-right">
+        <a href="../index.html" target="_blank" class="view-site-btn"><i class="fa fa-external-link-alt"></i> View Site</a>
+        <div class="admin-avatar">SR</div>
+      </div>
+    </header>
+
+    <!-- SECTIONS -->
+    <div class="admin-content">
+
+      <!-- DASHBOARD -->
+      <section id="section-dashboard" class="admin-section active">
+        <div class="dash-cards">
+          <div class="dash-card"><i class="fa fa-images"></i><div><span class="dash-num" id="dashGallery">0</span><p>Gallery Items</p></div></div>
+          <div class="dash-card"><i class="fa fa-envelope"></i><div><span class="dash-num" id="dashMessages">0</span><p>Messages</p></div></div>
+          <div class="dash-card"><i class="fa fa-star"></i><div><span class="dash-num" id="dashTestimonials">0</span><p>Testimonials</p></div></div>
+          <div class="dash-card"><i class="fa fa-camera"></i><div><span class="dash-num" id="dashServices">0</span><p>Services</p></div></div>
+        </div>
+        <div class="dash-recent">
+          <h3>Recent Messages</h3>
+          <div id="recentMessages"></div>
+        </div>
+      </section>
+
+      <!-- GALLERY -->
+      <section id="section-gallery" class="admin-section">
+        <div class="section-toolbar">
+          <h2>Gallery Manager</h2>
+          <button class="btn-primary" id="addItemBtn"><i class="fa fa-plus"></i> Add Item</button>
+        </div>
+        <!-- Upload Modal Trigger -->
+        <div id="uploadForm" class="upload-form" style="display:none;">
+          <h3>Add New Item</h3>
+          <div class="form-row">
+            <input type="text" id="itemTitle" placeholder="Title" />
+            <select id="itemCategory">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+              <option value="couple">Couple</option>
+              <option value="event">Event</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <!-- Upload tabs -->
+          <div class="upload-tabs">
+            <button type="button" class="upload-tab active" data-tab="file">📁 Upload from Device</button>
+            <button type="button" class="upload-tab" data-tab="url">🔗 Paste URL</button>
+          </div>
+          <div id="tabFile" class="upload-tab-content active">
+            <div class="file-drop-zone" id="dropZone">
+              <i class="fa fa-cloud-upload-alt"></i>
+              <p>Drag & drop photo/video here</p>
+              <span>or</span>
+              <label class="btn-outline" for="fileInput" style="cursor:pointer;margin-top:0.5rem;display:inline-block;">Browse Files</label>
+              <input type="file" id="fileInput" accept="image/*,video/*" style="display:none;"/>
+            </div>
+            <div id="filePreview" style="display:none;margin-top:1rem;text-align:center;">
+              <img id="previewImg" style="max-height:160px;margin:0 auto;border:1px solid rgba(201,168,76,0.3);"/>
+              <p id="previewName" style="font-size:0.75rem;color:#888;margin-top:0.5rem;"></p>
+            </div>
+            <div class="upload-progress" id="uploadProgress" style="display:none;">
+              <div class="upload-progress-bar" id="uploadProgressBar"></div>
+              <span id="uploadProgressText">Uploading...</span>
+            </div>
+          </div>
+          <div id="tabUrl" class="upload-tab-content">
+            <div class="form-row">
+              <input type="url" id="itemUrl" placeholder="Paste image or video URL" />
+              <select id="itemType">
+                <option value="image">Image</option>
+                <option value="video">Video</option>
+              </select>
+            </div>
+          </div>
+          <div class="upload-actions" style="margin-top:1rem;">
+            <button class="btn-primary" id="saveItemBtn">Save Item</button>
+            <button class="btn-outline" id="cancelItemBtn">Cancel</button>
+          </div>
+          <p class="form-msg" id="galleryMsg"></p>
+        </div>
+        <div class="admin-gallery-grid" id="adminGalleryGrid">
+          <div class="gallery-loading"><i class="fa fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+      </section>
+
+      <!-- SERVICES -->
+      <section id="section-services" class="admin-section">
+        <div class="section-toolbar">
+          <h2>Services Manager</h2>
+          <button class="btn-primary" id="addServiceBtn"><i class="fa fa-plus"></i> Add Service</button>
+        </div>
+        <div id="serviceForm" class="upload-form" style="display:none;">
+          <h3 id="serviceFormTitle">Add Service</h3>
+          <input type="hidden" id="serviceEditId"/>
+          <div class="form-row">
+            <input type="text" id="svcTitle" placeholder="Service Title" />
+            <input type="text" id="svcIcon" placeholder="FontAwesome icon class (e.g. fa-camera)" />
+          </div>
+          <textarea id="svcDesc" placeholder="Description" rows="3"></textarea>
+          <input type="text" id="svcPrice" placeholder="Price (e.g. Starting ₹5,000)" />
+          <div class="upload-actions">
+            <button class="btn-primary" id="saveServiceBtn">Save</button>
+            <button class="btn-outline" id="cancelServiceBtn">Cancel</button>
+          </div>
+          <p class="form-msg" id="serviceMsg"></p>
+        </div>
+        <div id="servicesAdminList"></div>
+      </section>
+
+      <!-- TESTIMONIALS -->
+      <section id="section-testimonials" class="admin-section">
+        <div class="section-toolbar">
+          <h2>Testimonials Manager</h2>
+          <button class="btn-primary" id="addTestimonialBtn"><i class="fa fa-plus"></i> Add Testimonial</button>
+        </div>
+        <div id="testimonialForm" class="upload-form" style="display:none;">
+          <h3>Add Testimonial</h3>
+          <input type="hidden" id="testimonialEditId"/>
+          <div class="form-row">
+            <input type="text" id="tName" placeholder="Client Name" />
+            <input type="text" id="tRole" placeholder="Role (e.g. Bride, Corporate)" />
+          </div>
+          <input type="url" id="tAvatar" placeholder="Avatar URL (optional)" />
+          <textarea id="tMessage" placeholder="Testimonial message" rows="3"></textarea>
+          <select id="tStars">
+            <option value="5">★★★★★ 5 Stars</option>
+            <option value="4">★★★★ 4 Stars</option>
+            <option value="3">★★★ 3 Stars</option>
+          </select>
+          <div class="upload-actions">
+            <button class="btn-primary" id="saveTestimonialBtn">Save</button>
+            <button class="btn-outline" id="cancelTestimonialBtn">Cancel</button>
+          </div>
+          <p class="form-msg" id="testimonialMsg"></p>
+        </div>
+        <div id="testimonialsAdminList"></div>
+      </section>
+
+      <!-- CONTACTS / MESSAGES -->
+      <section id="section-contacts" class="admin-section">
+        <div class="section-toolbar"><h2>Messages</h2></div>
+        <div id="contactsList"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="section-settings" class="admin-section">
+        <div class="section-toolbar"><h2>Site Settings</h2></div>
+        <form id="settingsForm" class="settings-form">
+          <h3>About Section</h3>
+          <input type="text" id="setAboutTitle" placeholder="About Title" />
+          <textarea id="setAboutBio" placeholder="About Bio" rows="4"></textarea>
+          <input type="url" id="setAboutPhoto" placeholder="About Photo URL" />
+          <h3>Contact Info</h3>
+          <div class="form-row">
+            <input type="email" id="setEmail" placeholder="Email" />
+            <input type="text" id="setPhone" placeholder="Phone" />
+          </div>
+          <input type="text" id="setLocation" placeholder="Location" />
+          <h3>Social Links</h3>
+          <input type="url" id="setInsta" placeholder="Instagram URL" />
+          <input type="url" id="setYoutube" placeholder="YouTube URL" />
+          <input type="url" id="setFacebook" placeholder="Facebook URL" />
+          <button type="submit" class="btn-primary">Save Settings</button>
+          <p class="form-msg" id="settingsMsg"></p>
+        </form>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="../js/cursor.js"></script>
+</body>
+</html>
