@@ -105,10 +105,10 @@ fileInput.addEventListener('change', () => handleFileSelect(fileInput.files[0]))
 function handleFileSelect(file) {
   if (!file) return;
 
-  // Check file size — warn if over 500MB (Supabase free tier limit)
+  // Check file size — warn if over 1GB
   const sizeMB = file.size / 1024 / 1024;
-  if (sizeMB > 500) {
-    showMsg('galleryMsg', `File is ${sizeMB.toFixed(0)}MB — max allowed is 500MB. Use a compressed version.`, 'error');
+  if (sizeMB > 1024) {
+    showMsg('galleryMsg', `File is ${sizeMB.toFixed(0)}MB — max allowed is 1GB. Use a compressed version.`, 'error');
     return;
   }
 
@@ -148,6 +148,7 @@ async function uploadFileToSupabase(file) {
   const progressWrap = document.getElementById('uploadProgress');
   const progressText = document.getElementById('uploadProgressText');
   const bar = document.getElementById('uploadProgressBar');
+  const uploadTimeoutMs = 30 * 60 * 1000;
 
   progressWrap.style.display = 'block';
   progressText.textContent = 'Uploading...';
@@ -163,22 +164,34 @@ async function uploadFileToSupabase(file) {
     setBar(fake);
   }, 180);
 
-  const { error } = await sb.storage.from('portfolio').upload(fileName, file, {
-    upsert: true,
-    contentType: file.type,
-  });
+  const timeoutId = setTimeout(() => {
+    progressText.textContent = '✗ Upload timed out. Please try again.';
+  }, uploadTimeoutMs);
 
-  clearInterval(fakeTimer);
-  if (error) {
-    progressText.textContent = '✗ Upload failed: ' + error.message;
-    throw new Error(error.message);
+  try {
+    const uploadPromise = sb.storage.from('portfolio').upload(fileName, file, {
+      upsert: true,
+      contentType: file.type,
+    });
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Upload timed out. Please try again.')), uploadTimeoutMs);
+    });
+
+    const { error } = await Promise.race([uploadPromise, timeoutPromise]);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    setBar(100);
+    progressText.textContent = '✓ Upload complete!';
+
+    const { data: urlData } = sb.storage.from('portfolio').getPublicUrl(fileName);
+    return urlData.publicUrl;
+  } finally {
+    clearInterval(fakeTimer);
+    clearTimeout(timeoutId);
   }
-
-  setBar(100);
-  progressText.textContent = '✓ Upload complete!';
-
-  const { data: urlData } = sb.storage.from('portfolio').getPublicUrl(fileName);
-  return urlData.publicUrl;
 }
 
 document.getElementById('addItemBtn').addEventListener('click', () => {
