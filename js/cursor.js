@@ -10,22 +10,31 @@
   let mouseX = -300, mouseY = -300;
   let ringX  = -300, ringY  = -300;
   let visible = false;
+  let cursorFramePending = false;
 
-  // Dot follows instantly
-  document.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
+  function updateCursor() {
+    cursorFramePending = false;
     dot.style.left = mouseX + 'px';
     dot.style.top  = mouseY + 'px';
-    // Gold glow (only on main page)
     const glow = document.getElementById('goldGlow');
     if (glow) { glow.style.left = mouseX + 'px'; glow.style.top = mouseY + 'px'; }
-    // Show on first move
     if (!visible) {
       visible = true;
       dot.classList.add('active');
       ring.classList.add('active');
     }
+  }
+
+  document.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    if (cursorFramePending) return;
+    cursorFramePending = true;
+    requestAnimationFrame(updateCursor);
+  });
+
+  document.addEventListener('mouseenter', () => {
+    if (visible) { dot.classList.add('active'); ring.classList.add('active'); }
   });
 
   // Hide when mouse exits window
@@ -33,9 +42,10 @@
     dot.classList.remove('active');
     ring.classList.remove('active');
   });
-  document.addEventListener('mouseenter', () => {
-    if (visible) { dot.classList.add('active'); ring.classList.add('active'); }
-  });
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
 
   // Ring lags behind smoothly
   function tick() {
@@ -61,12 +71,4 @@
     }
   });
 
-  // Gold ripple on every click
-  document.addEventListener('click', (e) => {
-    const r = document.createElement('div');
-    r.className = 'ripple';
-    r.style.cssText = `width:72px;height:72px;left:${e.clientX}px;top:${e.clientY}px;`;
-    document.body.appendChild(r);
-    setTimeout(() => r.remove(), 650);
-  });
 })();

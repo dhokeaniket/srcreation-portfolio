@@ -157,60 +157,25 @@ async function uploadFileToSupabase(file) {
   }
   setBar(0);
 
-  const CHUNK = 6 * 1024 * 1024; // 6 MB chunks
-  const isLarge = file.size > CHUNK;
+  let fake = 0;
+  const fakeTimer = setInterval(() => {
+    fake = Math.min(fake + 8, 90);
+    setBar(fake);
+  }, 180);
 
-  if (!isLarge) {
-    // Small file — direct upload with fake progress
-    let fake = 0;
-    const fakeTimer = setInterval(() => { fake = Math.min(fake + 10, 88); setBar(fake); }, 150);
-    const { error } = await sb.storage.from('portfolio').upload(fileName, file, {
-      upsert: true,
-      contentType: file.type,
-    });
-    clearInterval(fakeTimer);
-    if (error) { progressText.textContent = '✗ Upload failed: ' + error.message; throw new Error(error.message); }
-    setBar(100);
-    progressText.textContent = '✓ Upload complete!';
-  } else {
-    // Large file — chunked upload
-    const totalChunks = Math.ceil(file.size / CHUNK);
-    progressText.textContent = `Uploading large file in ${totalChunks} parts...`;
+  const { error } = await sb.storage.from('portfolio').upload(fileName, file, {
+    upsert: true,
+    contentType: file.type,
+  });
 
-    // Supabase JS v2 doesn't have native multipart — we upload the whole file
-    // but we use XMLHttpRequest so we get real progress events
-    await new Promise((resolve, reject) => {
-      // Get the upload URL via Supabase storage JS
-      const reader = new FileReader();
-      reader.onload = async () => {
-        // Use fetch with ReadableStream for progress tracking
-        const url = `${sb.storageUrl}/object/portfolio/${fileName}`;
-        const { data: { session } } = await sb.auth.getSession();
-        const token = session?.access_token || sb.supabaseKey;
-
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', url);
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-        xhr.setRequestHeader('x-upsert', 'true');
-        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const pct = Math.round((e.loaded / e.total) * 100);
-            setBar(pct);
-            progressText.textContent = `Uploading... ${pct}%  (${(e.loaded/1024/1024).toFixed(1)} / ${(e.total/1024/1024).toFixed(1)} MB)`;
-          }
-        };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) { setBar(100); progressText.textContent = '✓ Upload complete!'; resolve(); }
-          else reject(new Error(`Upload failed: ${xhr.statusText} (${xhr.status})`));
-        };
-        xhr.onerror = () => reject(new Error('Network error during upload'));
-        xhr.send(file);
-      };
-      reader.readAsArrayBuffer(file);
-    });
+  clearInterval(fakeTimer);
+  if (error) {
+    progressText.textContent = '✗ Upload failed: ' + error.message;
+    throw new Error(error.message);
   }
+
+  setBar(100);
+  progressText.textContent = '✓ Upload complete!';
 
   const { data: urlData } = sb.storage.from('portfolio').getPublicUrl(fileName);
   return urlData.publicUrl;
@@ -281,7 +246,7 @@ async function loadAdminGallery() {
     grid.innerHTML = data.map(item => `
       <div class="admin-gallery-item">
         ${item.media_type === 'video'
-          ? `<video src="${item.media_url}" muted style="width:100%;height:140px;object-fit:cover;"></video>`
+          ? `<video src="${item.media_url}" muted playsinline preload="metadata" poster="${pickVideoPoster(item.id, item.title)}" style="width:100%;height:140px;object-fit:cover;"></video>`
           : `<img src="${item.media_url}" alt="${item.title}"/>`}
         <div class="admin-gallery-info">
           <h4>${item.title}</h4>
@@ -294,6 +259,25 @@ async function loadAdminGallery() {
       </div>
     `).join('');
   } catch(e) { grid.innerHTML = `<p style="color:#f44336;">${e.message}</p>`; }
+}
+
+const videoPosters = [
+  'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&q=80',
+  'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&q=80',
+  'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&q=80',
+  'https://images.unsplash.com/photo-1520637836862-4d197d17c5b6?w=800&q=80',
+  'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=800&q=80',
+  'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=800&q=80',
+];
+
+function pickVideoPoster(seed, title) {
+  const value = `${seed || ''}:${title || ''}`;
+  let hash = 0;
+  for (let i = 0; i < value.length; i++) {
+    hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
+  }
+  const index = Math.abs(hash) % videoPosters.length;
+  return videoPosters[index];
 }
 
 function editGalleryItem(id, title, category, url, type) {

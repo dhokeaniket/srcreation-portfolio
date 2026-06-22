@@ -32,13 +32,14 @@ document.getElementById('footerYear').textContent = new Date().getFullYear();
 function initParticles() {
   const canvas = document.getElementById('particles');
   if (!canvas) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx = canvas.getContext('2d');
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
-  const particles = Array.from({ length: 55 }, () => ({
+  const particles = Array.from({ length: 18 }, () => ({
     x: Math.random() * canvas.width, y: Math.random() * canvas.height,
     r: Math.random() * 1.5 + 0.3,
-    dx: (Math.random() - 0.5) * 0.4, dy: (Math.random() - 0.5) * 0.4,
+    dx: (Math.random() - 0.5) * 0.18, dy: (Math.random() - 0.5) * 0.18,
     o: Math.random() * 0.5 + 0.1,
   }));
   function draw() {
@@ -88,8 +89,10 @@ async function loadGallery() {
   slider.innerHTML = '<div class="gallery-loading"><i class="fa fa-spinner fa-spin"></i> Loading...</div>';
   try {
     const { data, error } = await sb.from('gallery').select('*').order('created_at', { ascending: false });
-    // filter to photos only (videos go in video section)
-    const photos = (data && !error && data.length) ? data.filter(i => i.media_type !== 'video') : [];
+    // filter to photos only — exclude anything marked as video by media_type OR category
+    const photos = (data && !error && data.length)
+      ? data.filter(i => i.media_type !== 'video' && i.category !== 'video')
+      : [];
     if (photos.length === 0) { renderDefaultGallery(); return; }
     galleryItems = photos;
     renderSlider();
@@ -234,38 +237,161 @@ async function loadVideos() {
   const sample = {
     media_url: 'https://www.w3schools.com/html/mov_bbb.mp4',
     title: 'Sample Cinematic Reel',
-    thumb: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&q=80',
     duration: '0:32',
     category: 'Cinematic · SR Creation'
   };
+
   try {
-    const { data, error } = await sb.from('gallery').select('*').eq('media_type', 'video').order('created_at', { ascending: false });
+    // Fetch videos: match by media_type=video OR category=video
+    const { data, error } = await sb
+      .from('gallery')
+      .select('*')
+      .or('media_type.eq.video,category.eq.video')
+      .order('created_at', { ascending: false });
+
     const videos = (data && !error && data.length) ? data : [];
-    // always show sample card + any from DB
-    const cards = [
-      renderVideoCard(sample.media_url, sample.title, sample.thumb, sample.duration, sample.category, 0),
-      ...videos.map((v, i) => renderVideoCard(v.media_url, v.title,
-        `https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=400&q=60`,
-        '', v.category, i + 1))
-    ];
-    grid.innerHTML = cards.join('');
-    // attach click handlers
+
+    if (videos.length === 0) {
+      // No videos uploaded yet — show sample only
+      grid.innerHTML = renderVideoCard(sample.media_url, sample.title, sample.duration, sample.category, 0);
+      hydrateVideoThumbnails(grid);
+      grid.querySelector('.video-card').addEventListener('click', (ev) => {
+        openVideoLightbox(ev.currentTarget.dataset.src, ev.currentTarget.dataset.title, ev.currentTarget.dataset.poster);
+      });
+      return;
+    }
+
+    // Show real videos from DB (+ keep sample as first card)
+    const sampleCard = renderVideoCard(sample.media_url, sample.title, sample.duration, 'Cinematic · SR Creation', 0);
+    const dbCards = videos.map((v, index) =>
+      renderVideoCard(
+        v.media_url,
+        v.title,
+        '',
+        v.category || 'Cinematic · SR Creation',
+        index + 1
+      )
+    );
+
+    grid.innerHTML = [sampleCard, ...dbCards].join('');
+    hydrateVideoThumbnails(grid);
     grid.querySelectorAll('.video-card').forEach(card => {
-      card.addEventListener('click', () => openVideoLightbox(card.dataset.src, card.dataset.title));
+      card.addEventListener('click', () => openVideoLightbox(card.dataset.src, card.dataset.title, card.dataset.poster));
     });
+
   } catch(e) {
-    grid.innerHTML = renderVideoCard(sample.media_url, sample.title, sample.thumb, sample.duration, sample.category, 0);
+    grid.innerHTML = renderVideoCard(sample.media_url, sample.title, sample.duration, sample.category, 0);
+    hydrateVideoThumbnails(grid);
     grid.querySelector('.video-card').addEventListener('click', (ev) => {
-      openVideoLightbox(ev.currentTarget.dataset.src, ev.currentTarget.dataset.title);
+      openVideoLightbox(ev.currentTarget.dataset.src, ev.currentTarget.dataset.title, ev.currentTarget.dataset.poster);
     });
   }
 }
 
-function renderVideoCard(src, title, thumb, duration, category, idx) {
+const transparentPixel = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+const videoThumbnailCache = new Map();
+
+function buildVideoPoster(src) {
+  if (videoThumbnailCache.has(src)) {
+    return videoThumbnailCache.get(src);
+  }
+
+  const promise = new Promise(resolve => {
+    const video = document.createElement('video');
+    const timeoutId = setTimeout(() => resolve(transparentPixel), 8000);
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      video.removeAttribute('src');
+      video.load();
+    };
+
+    const captureFrame = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 1280;
+        canvas.height = video.videoHeight || 720;
+        const context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const poster = canvas.toDataURL('image/jpeg', 0.84);
+        cleanup();
+        resolve(poster);
+      } catch (error) {
+        cleanup();
+        resolve(transparentPixel);
+      }
+    };
+
+    video.crossOrigin = 'anonymous';
+    video.preload = 'auto';
+    video.muted = true;
+    video.playsInline = true;
+    video.src = src;
+
+    video.addEventListener('loadedmetadata', () => {
+      try {
+        const targetTime = video.duration ? Math.min(Math.max(video.duration * 0.12, 0.1), Math.max(video.duration - 0.1, 0.1)) : 0.1;
+        video.currentTime = targetTime;
+      } catch (error) {
+        captureFrame();
+      }
+    }, { once: true });
+
+    video.addEventListener('seeked', captureFrame, { once: true });
+    video.addEventListener('error', () => {
+      cleanup();
+      resolve(transparentPixel);
+    }, { once: true });
+  });
+
+  videoThumbnailCache.set(src, promise);
+  return promise;
+}
+
+async function hydrateVideoThumbnails(root) {
+  const thumbs = Array.from(root.querySelectorAll('.video-thumb-img[data-video-src]'));
+  await Promise.all(thumbs.map(async (img) => {
+    const src = img.dataset.videoSrc;
+    if (!src) return;
+    const poster = await buildVideoPoster(src);
+    img.src = poster;
+    img.classList.add('loaded');
+    const card = img.closest('.video-card');
+    if (card) card.dataset.poster = poster;
+
+    const previewVideo = card?.querySelector('.video-thumb-video');
+    if (previewVideo) previewVideo.src = src;
+  }));
+
+  root.querySelectorAll('.video-card').forEach(card => {
+    const previewVideo = card.querySelector('.video-thumb-video');
+    if (!previewVideo) return;
+
+    const startPreview = () => {
+      previewVideo.currentTime = 0;
+      previewVideo.play().catch(() => {});
+      card.classList.add('is-playing');
+    };
+
+    const stopPreview = () => {
+      previewVideo.pause();
+      previewVideo.currentTime = 0;
+      card.classList.remove('is-playing');
+    };
+
+    card.addEventListener('mouseenter', startPreview);
+    card.addEventListener('mouseleave', stopPreview);
+    card.addEventListener('focusin', startPreview);
+    card.addEventListener('focusout', stopPreview);
+  });
+}
+
+function renderVideoCard(src, title, duration, category, index = 0) {
   return `
-  <div class="video-card reveal" data-src="${src}" data-title="${title}">
+  <div class="video-card" data-src="${src}" data-title="${title}" data-poster="" style="--card-index:${index};">
     <div class="video-thumb">
-      <img src="${thumb}" alt="${title}" loading="lazy"/>
+      <img class="video-thumb-img" src="${transparentPixel}" data-video-src="${src}" alt="${title}" loading="lazy"/>
+      <video class="video-thumb-video" muted playsinline loop preload="metadata" aria-hidden="true"></video>
       <div class="video-play-btn"><i class="fa fa-play"></i></div>
       ${duration ? `<div class="video-duration">${duration}</div>` : ''}
     </div>
@@ -276,11 +402,21 @@ function renderVideoCard(src, title, thumb, duration, category, idx) {
   </div>`;
 }
 
+const videoGrid = document.getElementById('videoGrid');
+if (videoGrid) {
+  videoGrid.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    videoGrid.scrollBy({ left: e.deltaY * 1.15, behavior: 'smooth' });
+  }, { passive: false });
+}
+
 // ===== VIDEO LIGHTBOX =====
-function openVideoLightbox(src, title) {
+async function openVideoLightbox(src, title, poster) {
   const lb = document.getElementById('videoLightbox');
+  const finalPoster = poster && poster !== transparentPixel ? poster : await buildVideoPoster(src);
   document.getElementById('videoLbMedia').innerHTML =
-    `<video src="${src}" controls autoplay playsinline style="width:100%;max-height:70vh;display:block;background:#000;"></video>`;
+    `<video src="${src}" poster="${finalPoster || ''}" controls autoplay muted playsinline preload="auto" style="width:100%;max-height:70vh;display:block;background:#000;"></video>`;
   document.getElementById('videoLbTitle').textContent = title || '';
   lb.classList.add('open');
   document.body.style.overflow = 'hidden';
