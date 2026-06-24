@@ -14,7 +14,10 @@
   <div class="cursor-dot" id="cursorDot"></div>
   <div class="cursor-ring" id="cursorRing"></div>
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-logo">SR<span>.</span>CREATION</div>
+    <div class="sidebar-logo-container" style="display:flex;align-items:center;gap:0.6rem;padding:1.5rem 1.5rem;border-bottom:1px solid rgba(201,168,76,0.15);">
+      <img src="../assets/logo.svg" class="logo-svg" alt="SR Creation Logo" style="width:28px;height:28px;"/><circle cx="50" cy="50" r="45" stroke="#c9a84c" stroke-width="2.5" fill="none" stroke-dasharray="3 3" /><circle cx="50" cy="50" r="38" stroke="#c9a84c" stroke-width="1.2" fill="none" opacity="0.7" /><path d="M 32 39 L 43 39 L 47 33 L 53 33 L 57 39 L 68 39 A 4 4 0 0 1 72 43 L 72 65 A 4 4 0 0 1 68 69 L 32 69 A 4 4 0 0 1 28 65 L 28 43 A 4 4 0 0 1 32 39 Z" fill="none" stroke="#c9a84c" stroke-width="2.5" /><circle cx="50" cy="54" r="11" stroke="#c9a84c" stroke-width="2" fill="none" /><circle cx="50" cy="54" r="5" fill="#c9a84c" /><circle cx="63" cy="45" r="2" fill="#c9a84c" /></svg>
+      <div class="sidebar-logo" style="padding:0;border:none;">SR<span>.</span>CREATION</div>
+    </div>
     <nav class="sidebar-nav">
       <a href="#" class="nav-item active" data-section="dashboard"><i class="fa fa-chart-line"></i><span>Dashboard</span></a>
       <a href="#" class="nav-item" data-section="gallery"><i class="fa fa-images"></i><span>Gallery</span></a>
@@ -43,14 +46,76 @@
 
       <!-- DASHBOARD -->
       <section id="section-dashboard" class="admin-section active">
-        <div class="dash-cards">
-          <div class="dash-card"><i class="fa fa-images"></i><div><span class="dash-num" id="dashGallery">0</span><p>Gallery Items</p></div></div>
-          <div class="dash-card"><i class="fa fa-envelope"></i><div><span class="dash-num" id="dashMessages">0</span><p>Messages</p></div></div>
-          <div class="dash-card"><i class="fa fa-star"></i><div><span class="dash-num" id="dashTestimonials">0</span><p>Testimonials</p></div></div>
-          <div class="dash-card"><i class="fa fa-camera"></i><div><span class="dash-num" id="dashServices">0</span><p>Services</p></div></div>
+        <!-- Welcome banner -->
+        <div class="dash-welcome">
+          <div class="dash-welcome-text">
+            <h2>Welcome back, <span style="color:#c9a84c;">SR Creation</span> 👋</h2>
+            <p>Here's a quick overview of your portfolio activity.</p>
+          </div>
+          <a href="../index.html" target="_blank" class="btn-outline" style="white-space:nowrap;"><i class="fa fa-external-link-alt"></i> View Live Site</a>
         </div>
+
+        <!-- Stat cards -->
+        <div class="dash-cards">
+          <div class="dash-card" style="--card-color:#c9a84c">
+            <div class="dash-card-icon"><i class="fa fa-images"></i></div>
+            <div class="dash-card-info">
+              <span class="dash-num" id="dashGallery">0</span>
+              <p>Gallery Items</p>
+            </div>
+            <div class="dash-card-accent"></div>
+          </div>
+          <div class="dash-card" style="--card-color:#4caf50">
+            <div class="dash-card-icon" style="color:#4caf50"><i class="fa fa-envelope"></i></div>
+            <div class="dash-card-info">
+              <span class="dash-num" id="dashMessages">0</span>
+              <p>Messages</p>
+            </div>
+            <div class="dash-card-accent" style="background:#4caf50"></div>
+          </div>
+          <div class="dash-card" style="--card-color:#ff9800">
+            <div class="dash-card-icon" style="color:#ff9800"><i class="fa fa-star"></i></div>
+            <div class="dash-card-info">
+              <span class="dash-num" id="dashTestimonials">0</span>
+              <p>Testimonials</p>
+            </div>
+            <div class="dash-card-accent" style="background:#ff9800"></div>
+          </div>
+          <div class="dash-card" style="--card-color:#2196f3">
+            <div class="dash-card-icon" style="color:#2196f3"><i class="fa fa-camera"></i></div>
+            <div class="dash-card-info">
+              <span class="dash-num" id="dashServices">0</span>
+              <p>Services</p>
+            </div>
+            <div class="dash-card-accent" style="background:#2196f3"></div>
+          </div>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="dash-quick-actions">
+          <h3><i class="fa fa-bolt" style="color:#c9a84c;"></i> Quick Actions</h3>
+          <div class="quick-actions-grid">
+            <button class="quick-action-btn" onclick="document.querySelector('[data-section=gallery]').click();document.getElementById('addItemBtn').click();">
+              <i class="fa fa-plus"></i> Upload Photo/Video
+            </button>
+            <button class="quick-action-btn" onclick="document.querySelector('[data-section=services]').click();document.getElementById('addServiceBtn').click();">
+              <i class="fa fa-camera"></i> Add Service
+            </button>
+            <button class="quick-action-btn" onclick="document.querySelector('[data-section=testimonials]').click();document.getElementById('addTestimonialBtn').click();">
+              <i class="fa fa-star"></i> Add Testimonial
+            </button>
+            <button class="quick-action-btn" onclick="document.querySelector('[data-section=settings]').click();">
+              <i class="fa fa-cog"></i> Edit Settings
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent messages -->
         <div class="dash-recent">
-          <h3>Recent Messages</h3>
+          <div class="dash-recent-header">
+            <h3><i class="fa fa-envelope" style="color:#c9a84c;"></i> Recent Messages</h3>
+            <button class="btn-outline" style="padding:0.4rem 1rem;font-size:0.65rem;" onclick="document.querySelector('[data-section=contacts]').click();">View All</button>
+          </div>
           <div id="recentMessages"></div>
         </div>
       </section>
@@ -73,6 +138,9 @@
               <option value="event">Event</option>
               <option value="video">Video</option>
             </select>
+          </div>
+          <div style="margin-top:0.5rem;margin-bottom:1rem;">
+            <textarea id="itemDesc" placeholder="Description (optional)" rows="3" style="width:100%;margin-bottom:0;"></textarea>
           </div>
           <!-- Upload tabs -->
           <div class="upload-tabs">

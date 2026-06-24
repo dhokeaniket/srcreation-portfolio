@@ -112,10 +112,14 @@ function handleFileSelect(file) {
     return;
   }
 
-  uploadedFileType = file.type.startsWith('video') ? 'video' : 'image';
+  uploadedFileType = (file.type && file.type.startsWith('video')) ? 'video' : 'image';
   const preview = document.getElementById('filePreview');
   const previewImg = document.getElementById('previewImg');
   const previewName = document.getElementById('previewName');
+
+  // Ensure any existing video preview is removed if we select a new file
+  const existing = document.getElementById('previewVideo');
+  if (existing) existing.remove();
 
   if (uploadedFileType === 'image') {
     previewImg.src = URL.createObjectURL(file);
@@ -123,9 +127,6 @@ function handleFileSelect(file) {
   } else {
     // For video show a simple video preview
     previewImg.style.display = 'none';
-    // Add a small video preview
-    const existing = document.getElementById('previewVideo');
-    if (existing) existing.remove();
     const vid = document.createElement('video');
     vid.id = 'previewVideo';
     vid.src = URL.createObjectURL(file);
@@ -135,15 +136,21 @@ function handleFileSelect(file) {
     previewImg.parentNode.insertBefore(vid, previewImg.nextSibling);
   }
 
+  const nameText = file.name || 'Selected File';
   const sizeLabel = sizeMB > 1 ? sizeMB.toFixed(1) + ' MB' : (file.size/1024).toFixed(0) + ' KB';
-  previewName.textContent = `${file.name}  ·  ${sizeLabel}`;
+  previewName.textContent = `${nameText}  ·  ${sizeLabel}`;
   preview.style.display = 'block';
   document.getElementById('uploadProgress').style.display = 'none';
   dropZone._pendingFile = file;
 }
 
 async function uploadFileToSupabase(file) {
-  const ext = file.name.split('.').pop().toLowerCase();
+  let ext = 'jpg';
+  if (file.name && file.name.includes('.')) {
+    ext = file.name.split('.').pop().toLowerCase();
+  } else if (file.type) {
+    ext = file.type.split('/').pop().toLowerCase() || 'jpg';
+  }
   const fileName = `gallery/${Date.now()}_${Math.random().toString(36).substr(2,6)}.${ext}`;
   const progressWrap = document.getElementById('uploadProgress');
   const progressText = document.getElementById('uploadProgressText');
@@ -171,7 +178,7 @@ async function uploadFileToSupabase(file) {
   try {
     const uploadPromise = sb.storage.from('portfolio').upload(fileName, file, {
       upsert: true,
-      contentType: file.type,
+      contentType: file.type || 'image/jpeg',
     });
     const timeoutPromise = new Promise((_, reject) => {
       setTimeout(() => reject(new Error('Upload timed out. Please try again.')), uploadTimeoutMs);
@@ -198,6 +205,8 @@ document.getElementById('addItemBtn').addEventListener('click', () => {
   editingItemId = null;
   uploadedFileUrl = null;
   document.getElementById('itemTitle').value = '';
+  document.getElementById('itemCategory').value = 'portrait';
+  document.getElementById('itemDesc').value = '';
   document.getElementById('itemUrl').value = '';
   document.getElementById('filePreview').style.display = 'none';
   document.getElementById('uploadProgress').style.display = 'none';
@@ -211,6 +220,7 @@ document.getElementById('cancelItemBtn').addEventListener('click', () => {
 document.getElementById('saveItemBtn').addEventListener('click', async () => {
   const title = document.getElementById('itemTitle').value.trim();
   const category = document.getElementById('itemCategory').value;
+  const description = document.getElementById('itemDesc').value.trim();
   const btn = document.getElementById('saveItemBtn');
   if (!title) { showMsg('galleryMsg', 'Title is required.', 'error'); return; }
 
@@ -232,12 +242,28 @@ document.getElementById('saveItemBtn').addEventListener('click', async () => {
 
     if (!media_url) { showMsg('galleryMsg', 'Please upload a file or paste a URL.', 'error'); btn.disabled = false; btn.textContent = 'Save Item'; return; }
 
+    const payload = { title, category, media_url, media_type, description };
+
     if (editingItemId) {
-      const { error } = await sb.from('gallery').update({ title, category, media_url, media_type }).eq('id', editingItemId);
-      if (error) throw error;
+      let { error } = await sb.from('gallery').update(payload).eq('id', editingItemId);
+      if (error && error.message.includes('column') && error.message.includes('description')) {
+        // Retry without description column
+        delete payload.description;
+        const retry = await sb.from('gallery').update(payload).eq('id', editingItemId);
+        if (retry.error) throw retry.error;
+      } else if (error) {
+        throw error;
+      }
     } else {
-      const { error } = await sb.from('gallery').insert([{ title, category, media_url, media_type }]);
-      if (error) throw error;
+      let { error } = await sb.from('gallery').insert([payload]);
+      if (error && error.message.includes('column') && error.message.includes('description')) {
+        // Retry without description column
+        delete payload.description;
+        const retry = await sb.from('gallery').insert([payload]);
+        if (retry.error) throw retry.error;
+      } else if (error) {
+        throw error;
+      }
     }
     showMsg('galleryMsg', 'Saved successfully!', 'success');
     document.getElementById('uploadForm').style.display = 'none';
@@ -249,14 +275,17 @@ document.getElementById('saveItemBtn').addEventListener('click', async () => {
   btn.textContent = 'Save Item';
 });
 
+let adminGalleryItems = [];
+
 async function loadAdminGallery() {
   const grid = document.getElementById('adminGalleryGrid');
   grid.innerHTML = '<div class="gallery-loading"><i class="fa fa-spinner fa-spin"></i> Loading...</div>';
   try {
     const { data, error } = await sb.from('gallery').select('*').order('created_at', { ascending: false });
     if (error) throw error;
-    if (!data || !data.length) { grid.innerHTML = '<p style="color:#888;">No gallery items yet.</p>'; return; }
-    grid.innerHTML = data.map(item => `
+    adminGalleryItems = data || [];
+    if (!adminGalleryItems.length) { grid.innerHTML = '<p style="color:#888;">No gallery items yet.</p>'; return; }
+    grid.innerHTML = adminGalleryItems.map((item, idx) => `
       <div class="admin-gallery-item">
         ${item.media_type === 'video'
           ? `<video src="${item.media_url}" muted playsinline preload="metadata" poster="${pickVideoPoster(item.id, item.title)}" style="width:100%;height:140px;object-fit:cover;"></video>`
@@ -264,9 +293,10 @@ async function loadAdminGallery() {
         <div class="admin-gallery-info">
           <h4>${item.title}</h4>
           <span>${item.category}</span>
+          ${item.description ? `<p style="font-size:0.7rem;color:#888;margin-top:0.2rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.description}</p>` : ''}
         </div>
         <div class="admin-item-actions">
-          <button onclick="editGalleryItem('${item.id}','${item.title}','${item.category}','${item.media_url}','${item.media_type}')"><i class="fa fa-edit"></i></button>
+          <button onclick="editGalleryItemByIndex(${idx})"><i class="fa fa-edit"></i></button>
           <button class="del" onclick="deleteGalleryItem('${item.id}')"><i class="fa fa-trash"></i></button>
         </div>
       </div>
@@ -293,12 +323,15 @@ function pickVideoPoster(seed, title) {
   return videoPosters[index];
 }
 
-function editGalleryItem(id, title, category, url, type) {
-  editingItemId = id;
-  document.getElementById('itemTitle').value = title;
-  document.getElementById('itemCategory').value = category;
-  document.getElementById('itemUrl').value = url;
-  document.getElementById('itemType').value = type;
+function editGalleryItemByIndex(index) {
+  const item = adminGalleryItems[index];
+  if (!item) return;
+  editingItemId = item.id;
+  document.getElementById('itemTitle').value = item.title || '';
+  document.getElementById('itemCategory').value = item.category || 'portrait';
+  document.getElementById('itemDesc').value = item.description || '';
+  document.getElementById('itemUrl').value = item.media_url || '';
+  document.getElementById('itemType').value = item.media_type || 'image';
   document.getElementById('uploadForm').style.display = 'block';
   document.getElementById('uploadForm').scrollIntoView({ behavior: 'smooth' });
 }

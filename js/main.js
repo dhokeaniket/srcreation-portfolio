@@ -16,11 +16,91 @@ window.addEventListener('scroll', () => {
   document.getElementById('backTop').classList.toggle('visible', window.scrollY > 400);
 });
 
-// ===== HAMBURGER =====
-const hamburger = document.getElementById('hamburger');
-const mobileMenu = document.getElementById('mobileMenu');
-hamburger.addEventListener('click', () => mobileMenu.classList.toggle('open'));
-mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+// Global handler for internal section links (including navbar links)
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', (e) => {
+    const href = anchor.getAttribute('href');
+    if (href && href.startsWith('#')) {
+      const targetId = href.slice(1);
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        targetEl.classList.remove('hidden-section');
+      }
+    }
+  });
+});
+
+// ===== THREE-DOT OVERLAY MENU =====
+const threeDotBtn = document.getElementById('threeDotBtn');
+const menuOverlay = document.getElementById('menuOverlay');
+const menuCloseBtn = document.getElementById('menuCloseBtn');
+const menuOverlayBg = document.getElementById('menuOverlayBg');
+
+if (threeDotBtn && menuOverlay) { // added ESC key handler for overlay
+  const openMenu = () => {
+    menuOverlay.classList.add('open');
+    threeDotBtn.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+  const closeMenu = () => {
+    menuOverlay.classList.remove('open');
+    threeDotBtn.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+
+  threeDotBtn.addEventListener('click', () => {
+    if (menuOverlay.classList.contains('open')) closeMenu();
+    else openMenu();
+  });
+  if (menuCloseBtn) menuCloseBtn.addEventListener('click', closeMenu);
+  if (menuOverlayBg) menuOverlayBg.addEventListener('click', closeMenu);
+
+  // ESC key to close overlay
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menuOverlay.classList.contains('open')) {
+      closeMenu();
+    }
+  });
+
+  // Ensure overlay links also close menu when clicked
+  menuOverlay.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => closeMenu());
+  });
+ // added ESC key handler for overlay
+  const openMenu = () => {
+    menuOverlay.classList.add('open');
+    threeDotBtn.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+  const closeMenu = () => {
+    menuOverlay.classList.remove('open');
+    threeDotBtn.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+
+  threeDotBtn.addEventListener('click', () => {
+    if (menuOverlay.classList.contains('open')) closeMenu();
+    else openMenu();
+  });
+  if (menuCloseBtn) menuCloseBtn.addEventListener('click', closeMenu);
+  if (menuOverlayBg) menuOverlayBg.addEventListener('click', closeMenu);
+
+  menuOverlay.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', (e) => {
+      // Close the overlay menu
+      closeMenu();
+      // Reveal the target section indicated by the link's href
+      const href = link.getAttribute('href');
+      if (href && href.startsWith('#')) {
+        const targetId = href.slice(1);
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.classList.remove('hidden-section');
+        }
+      }
+    });
+  });
+}
 
 // ===== BACK TO TOP =====
 document.getElementById('backTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -117,9 +197,18 @@ function renderDefaultGallery() {
   renderSlider();
 }
 
+function getDisplayDescription(item) {
+  if (item.description) return item.description;
+  const cat = item.category || 'portrait';
+  const title = item.title || 'Portfolio Shoot';
+  const prefix = cat.charAt(0).toUpperCase() + cat.slice(1);
+  return `${prefix} shoot: "${title}", captured with artistic lighting and expert storytelling by SR Creation.`;
+}
+
 function renderSlider(list) {
   const slider = document.getElementById('gallerySlider');
-  const items = list || galleryItems;
+  let items = list || galleryItems;
+  if (!showAll && items.length > 8) items = items.slice(0, 8);
   if (!items.length) {
     slider.innerHTML = '<div class="gallery-loading">No photos found.</div>';
     return;
@@ -131,11 +220,11 @@ function renderSlider(list) {
         <div class="overlay-content">
           <span>${item.category}</span>
           <h4>${item.title}</h4>
+          <p class="gallery-item-desc" style="font-size:0.72rem;color:#ddd;margin-top:0.4rem;line-height:1.4;max-height:4.2em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;">${getDisplayDescription(item)}</p>
         </div>
       </div>
     </div>`).join('');
 
-  // Show items with a staggered delay — no need to wait for intersection inside slider
   slider.querySelectorAll('.gallery-item').forEach((el, i) => {
     setTimeout(() => el.classList.add('visible'), 80 + i * 60);
   });
@@ -148,6 +237,7 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.classList.add('active');
     const f = btn.dataset.filter;
     const filtered = f === 'all' ? galleryItems : galleryItems.filter(i => i.category === f);
+    showAll = f === 'all'; // Show all items when 'All' filter selected
     renderSlider(filtered);
     document.getElementById('gallerySlider').scrollLeft = 0;
   });
@@ -202,10 +292,19 @@ function setLightboxMedia(direction) {
   mediaEl.innerHTML = `<img src="${item.media_url}" alt="${item.title}"/>`;
   document.getElementById('lightboxTitle').textContent = item.title;
   document.getElementById('lightboxCategory').textContent = item.category;
+
+  let descEl = document.getElementById('lightboxDesc');
+  if (!descEl) {
+    descEl = document.createElement('p');
+    descEl.id = 'lightboxDesc';
+    descEl.style.cssText = 'font-size:0.85rem;color:#ccc;margin-top:0.5rem;line-height:1.5;max-width:600px;margin-left:auto;margin-right:auto;';
+    document.querySelector('#lightbox .lightbox-info').appendChild(descEl);
+  }
+  descEl.textContent = getDisplayDescription(item);
 }
 document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
 document.getElementById('lightboxOverlay').addEventListener('click', (e) => {
-  if (e.target === document.getElementById('lightboxOverlay')) closeLightbox();
+  if (e.target === document.getElementById('lightboxOverlay') || e.target.classList.contains('lightbox-content')) closeLightbox();
 });
 document.getElementById('lightboxPrev').addEventListener('click', () => {
   currentLightboxIndex = (currentLightboxIndex - 1 + galleryItems.length) % galleryItems.length;
@@ -232,13 +331,17 @@ document.getElementById('lightbox').addEventListener('touchend', e => {
 });
 
 // ===== VIDEO SECTION — load from Supabase + sample =====
+let videoItems = [];
+let currentVideoLightboxIndex = 0;
+
 async function loadVideos() {
   const grid = document.getElementById('videoGrid');
   const sample = {
     media_url: 'https://www.w3schools.com/html/mov_bbb.mp4',
     title: 'Sample Cinematic Reel',
     duration: '0:32',
-    category: 'Cinematic · SR Creation'
+    category: 'Cinematic · SR Creation',
+    description: 'A beautiful cinematic showcase reel of nature and aesthetic details captured by SR Creation.'
   };
 
   try {
@@ -249,43 +352,85 @@ async function loadVideos() {
       .or('media_type.eq.video,category.eq.video')
       .order('created_at', { ascending: false });
 
-    const videos = (data && !error && data.length) ? data : [];
+    const dbVideos = (data && !error && data.length) ? data : [];
 
-    if (videos.length === 0) {
-      // No videos uploaded yet — show sample only
-      grid.innerHTML = renderVideoCard(sample.media_url, sample.title, sample.duration, sample.category, 0);
-      hydrateVideoThumbnails(grid);
-      grid.querySelector('.video-card').addEventListener('click', (ev) => {
-        openVideoLightbox(ev.currentTarget.dataset.src, ev.currentTarget.dataset.title, ev.currentTarget.dataset.poster);
-      });
-      return;
-    }
+    // Combine sample and db videos into videoItems array
+    videoItems = [
+      {
+        id: 'sample',
+        media_url: sample.media_url,
+        title: sample.title,
+        category: sample.category,
+        description: sample.description,
+        duration: sample.duration
+      },
+      ...dbVideos.map(v => ({
+        id: v.id,
+        media_url: v.media_url,
+        title: v.title,
+        category: v.category || 'Cinematic · SR Creation',
+        description: v.description || 'Cinematic video shoot capturing the essence of storytelling.',
+        duration: ''
+      }))
+    ];
 
-    // Show real videos from DB (+ keep sample as first card)
-    const sampleCard = renderVideoCard(sample.media_url, sample.title, sample.duration, 'Cinematic · SR Creation', 0);
-    const dbCards = videos.map((v, index) =>
-      renderVideoCard(
-        v.media_url,
-        v.title,
-        '',
-        v.category || 'Cinematic · SR Creation',
-        index + 1
-      )
-    );
-
-    grid.innerHTML = [sampleCard, ...dbCards].join('');
-    hydrateVideoThumbnails(grid);
-    grid.querySelectorAll('.video-card').forEach(card => {
-      card.addEventListener('click', () => openVideoLightbox(card.dataset.src, card.dataset.title, card.dataset.poster));
-    });
+    renderVideoGrid();
 
   } catch(e) {
-    grid.innerHTML = renderVideoCard(sample.media_url, sample.title, sample.duration, sample.category, 0);
-    hydrateVideoThumbnails(grid);
-    grid.querySelector('.video-card').addEventListener('click', (ev) => {
-      openVideoLightbox(ev.currentTarget.dataset.src, ev.currentTarget.dataset.title, ev.currentTarget.dataset.poster);
-    });
+    videoItems = [
+      {
+        id: 'sample',
+        media_url: sample.media_url,
+        title: sample.title,
+        category: sample.category,
+        description: sample.description,
+        duration: sample.duration
+      }
+    ];
+    renderVideoGrid();
   }
+}
+
+function renderVideoGrid() {
+  const grid = document.getElementById('videoGrid');
+  if (!grid) return;
+
+  grid.innerHTML = videoItems.map((v, index) => renderVideoCard(v, index)).join('');
+  
+  // Make cards visible with staggered animation (no IntersectionObserver needed)
+  grid.querySelectorAll('.video-card').forEach((card, i) => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    setTimeout(() => {
+      card.style.opacity = '1';
+      card.style.transform = 'translateY(0)';
+    }, 100 + i * 120);
+  });
+
+  hydrateVideoThumbnails(grid);
+
+  grid.querySelectorAll('.video-card').forEach((card, index) => {
+    card.addEventListener('click', () => openVideoLightbox(index));
+  });
+}
+
+const videoPosters = [
+  'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&q=80',
+  'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&q=80',
+  'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&q=80',
+  'https://images.unsplash.com/photo-1520637836862-4d197d17c5b6?w=800&q=80',
+  'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=800&q=80',
+  'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=800&q=80',
+];
+
+function pickVideoPoster(src) {
+  let hash = 0;
+  for (let i = 0; i < src.length; i++) {
+    hash = ((hash << 5) - hash + src.charCodeAt(i)) | 0;
+  }
+  const index = Math.abs(hash) % videoPosters.length;
+  return videoPosters[index];
 }
 
 const transparentPixel = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
@@ -298,7 +443,8 @@ function buildVideoPoster(src) {
 
   const promise = new Promise(resolve => {
     const video = document.createElement('video');
-    const timeoutId = setTimeout(() => resolve(transparentPixel), 8000);
+    const fallback = pickVideoPoster(src);
+    const timeoutId = setTimeout(() => resolve(fallback), 6000);
 
     const cleanup = () => {
       clearTimeout(timeoutId);
@@ -318,7 +464,7 @@ function buildVideoPoster(src) {
         resolve(poster);
       } catch (error) {
         cleanup();
-        resolve(transparentPixel);
+        resolve(fallback);
       }
     };
 
@@ -340,7 +486,7 @@ function buildVideoPoster(src) {
     video.addEventListener('seeked', captureFrame, { once: true });
     video.addEventListener('error', () => {
       cleanup();
-      resolve(transparentPixel);
+      resolve(fallback);
     }, { once: true });
   });
 
@@ -358,6 +504,11 @@ async function hydrateVideoThumbnails(root) {
     img.classList.add('loaded');
     const card = img.closest('.video-card');
     if (card) card.dataset.poster = poster;
+
+    const idx = parseInt(card.dataset.index);
+    if (!isNaN(idx) && videoItems[idx]) {
+      videoItems[idx].poster = poster;
+    }
 
     const previewVideo = card?.querySelector('.video-thumb-video');
     if (previewVideo) previewVideo.src = src;
@@ -386,20 +537,23 @@ async function hydrateVideoThumbnails(root) {
   });
 }
 
-function renderVideoCard(src, title, duration, category, index = 0) {
+function renderVideoCard(v, index = 0) {
+  const fallback = pickVideoPoster(v.media_url);
   return `
-  <div class="video-card" data-src="${src}" data-title="${title}" data-poster="" style="--card-index:${index};">
+  <div class="video-card" data-src="${v.media_url}" data-title="${v.title}" data-poster="${fallback}" data-index="${index}" style="--card-index:${index};">
     <div class="video-thumb">
-      <img class="video-thumb-img" src="${transparentPixel}" data-video-src="${src}" alt="${title}" loading="lazy"/>
+      <img class="video-thumb-img" src="${fallback}" data-video-src="${v.media_url}" alt="${v.title}" loading="lazy"/>
       <video class="video-thumb-video" muted playsinline loop preload="metadata" aria-hidden="true"></video>
       <div class="video-play-btn"><i class="fa fa-play"></i></div>
-      ${duration ? `<div class="video-duration">${duration}</div>` : ''}
+      ${v.duration ? `<div class="video-duration">${v.duration}</div>` : ''}
     </div>
     <div class="video-info">
-      <h4>${title}</h4>
-      <span>${category || 'Cinematic · SR Creation'}</span>
+      <h4>${v.title}</h4>
+      <p style="font-size:0.75rem;color:#888;margin:0.2rem 0;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.description || ''}</p>
+      <span>${v.category}</span>
     </div>
   </div>`;
+}
 }
 
 const videoGrid = document.getElementById('videoGrid');
@@ -412,27 +566,95 @@ if (videoGrid) {
 }
 
 // ===== VIDEO LIGHTBOX =====
-async function openVideoLightbox(src, title, poster) {
+async function openVideoLightbox(index) {
   const lb = document.getElementById('videoLightbox');
-  const finalPoster = poster && poster !== transparentPixel ? poster : await buildVideoPoster(src);
-  document.getElementById('videoLbMedia').innerHTML =
-    `<video src="${src}" poster="${finalPoster || ''}" controls autoplay muted playsinline preload="auto" style="width:100%;max-height:70vh;display:block;background:#000;"></video>`;
-  document.getElementById('videoLbTitle').textContent = title || '';
+  currentVideoLightboxIndex = index;
+  await setVideoLightboxMedia();
   lb.classList.add('open');
   document.body.style.overflow = 'hidden';
 }
+
+async function setVideoLightboxMedia(direction) {
+  const item = videoItems[currentVideoLightboxIndex];
+  if (!item) return;
+  const mediaEl = document.getElementById('videoLbMedia');
+  
+  mediaEl.classList.remove('slide-left', 'slide-right');
+  if (direction) {
+    void mediaEl.offsetWidth;
+    mediaEl.classList.add(direction === 'next' ? 'slide-left' : 'slide-right');
+  }
+
+  const poster = item.poster || pickVideoPoster(item.media_url);
+  mediaEl.innerHTML = `<video src="${item.media_url}" poster="${poster}" controls autoplay muted playsinline preload="auto" style="width:100%;max-height:70vh;display:block;background:#000;"></video>`;
+  document.getElementById('videoLbTitle').textContent = item.title;
+  
+  let descEl = document.getElementById('videoLbDesc');
+  if (!descEl) {
+    descEl = document.createElement('p');
+    descEl.id = 'videoLbDesc';
+    descEl.style.cssText = 'font-size:0.85rem;color:#ccc;margin-top:0.5rem;line-height:1.5;max-width:600px;margin-left:auto;margin-right:auto;';
+    document.querySelector('#videoLightbox .lightbox-info').appendChild(descEl);
+  }
+  descEl.textContent = item.description || 'Cinematic video shoot capturing the essence of storytelling.';
+}
+
 function closeVideoLightbox() {
   const lb = document.getElementById('videoLightbox');
   lb.classList.remove('open');
-  // stop video
   const v = lb.querySelector('video');
   if (v) { v.pause(); v.src = ''; }
   document.body.style.overflow = '';
 }
+
 document.getElementById('videoLbClose').addEventListener('click', closeVideoLightbox);
-document.getElementById('videoLbOverlay').addEventListener('click', closeVideoLightbox);
+document.getElementById('videoLbOverlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('videoLbOverlay') || e.target.classList.contains('lightbox-content')) closeVideoLightbox();
+});
+
+const prevVideoBtn = document.getElementById('videoLbPrev');
+const nextVideoBtn = document.getElementById('videoLbNext');
+
+if (prevVideoBtn) {
+  prevVideoBtn.addEventListener('click', () => {
+    currentVideoLightboxIndex = (currentVideoLightboxIndex - 1 + videoItems.length) % videoItems.length;
+    setVideoLightboxMedia('prev');
+  });
+}
+if (nextVideoBtn) {
+  nextVideoBtn.addEventListener('click', () => {
+    currentVideoLightboxIndex = (currentVideoLightboxIndex + 1) % videoItems.length;
+    setVideoLightboxMedia('next');
+  });
+}
+
 document.addEventListener('keydown', (e) => {
-  if (document.getElementById('videoLightbox').classList.contains('open') && e.key === 'Escape') closeVideoLightbox();
+  const lb = document.getElementById('videoLightbox');
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') closeVideoLightbox();
+  if (e.key === 'ArrowLeft') {
+    currentVideoLightboxIndex = (currentVideoLightboxIndex - 1 + videoItems.length) % videoItems.length;
+    setVideoLightboxMedia('prev');
+  }
+  if (e.key === 'ArrowRight') {
+    currentVideoLightboxIndex = (currentVideoLightboxIndex + 1) % videoItems.length;
+    setVideoLightboxMedia('next');
+  }
+});
+
+// Touch swipe support for video lightbox
+let vLbTouchStartX = 0;
+document.getElementById('videoLightbox').addEventListener('touchstart', e => { vLbTouchStartX = e.touches[0].clientX; });
+document.getElementById('videoLightbox').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - vLbTouchStartX;
+  if (Math.abs(dx) < 40) return;
+  if (dx < 0) {
+    currentVideoLightboxIndex = (currentVideoLightboxIndex + 1) % videoItems.length;
+    setVideoLightboxMedia('next');
+  } else {
+    currentVideoLightboxIndex = (currentVideoLightboxIndex - 1 + videoItems.length) % videoItems.length;
+    setVideoLightboxMedia('prev');
+  }
 });
 
 // ===== SERVICES =====
@@ -532,14 +754,84 @@ document.getElementById('contactForm').addEventListener('submit', async (e) => {
   setTimeout(() => msg.textContent = '', 5000);
 });
 
+// ===== HERO SLIDESHOW =====
+async function initHeroSlideshow() {
+  let slides = [];
+  try {
+    const { data } = await sb.from('gallery').select('*').eq('featured', true).limit(5);
+    if (data && data.length > 0) {
+      slides = data.map(item => ({ title: item.title, url: item.media_url }));
+    }
+  } catch (e) {}
+
+  if (slides.length === 0) {
+    slides = [
+      { title: 'Aesthetic Portraits', url: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=1600&q=80' },
+      { title: 'Majestic Landscapes', url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1600&q=80' },
+      { title: 'Candid Love Stories', url: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=1600&q=80' },
+      { title: 'Cinematic Moments', url: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=1600&q=80' }
+    ];
+  }
+
+  const nav = document.getElementById('bestShootsNav');
+  const heroBg = document.getElementById('heroBg');
+  const heroBgNext = document.getElementById('heroBgNext');
+  if (!nav || !heroBg) return;
+
+  // Set initial background
+  heroBg.style.backgroundImage = `url('${slides[0].url}')`;
+
+  // Render navigation items
+  nav.innerHTML = slides.map((slide, i) => `
+    <div class="best-shoot-item ${i === 0 ? 'active' : ''}" data-index="${i}">
+      <span class="shoot-num">0${i + 1}</span>
+      <span class="shoot-title">${slide.title}</span>
+    </div>
+  `).join('');
+
+  let currentIndex = 0;
+  let timer = null;
+
+  function goToSlide(index) {
+    if (index === currentIndex) return;
+    const items = nav.querySelectorAll('.best-shoot-item');
+    items.forEach(el => el.classList.remove('active'));
+    items[index].classList.add('active');
+
+    // Crossfade background image
+    const oldBg = heroBg.classList.contains('active') ? heroBg : heroBgNext;
+    const newBg = heroBg.classList.contains('active') ? heroBgNext : heroBg;
+
+    newBg.style.backgroundImage = `url('${slides[index].url}')`;
+    newBg.classList.add('active');
+    oldBg.classList.remove('active');
+
+    currentIndex = index;
+    resetTimer();
+  }
+
+  function resetTimer() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      const nextIndex = (currentIndex + 1) % slides.length;
+      goToSlide(nextIndex);
+    }, 6000);
+  }
+
+  // Bind clicks and hovers to indicators
+  nav.querySelectorAll('.best-shoot-item').forEach(item => {
+    const idx = parseInt(item.dataset.index);
+    item.addEventListener('click', () => goToSlide(idx));
+    item.addEventListener('mouseenter', () => goToSlide(idx));
+  });
+
+  resetTimer();
+}
+
 // ===== INIT =====
 loadGallery();
 loadVideos();
 loadServices();
 loadSettings();
 loadTestimonials();
-// observe video cards added later
-const videoRevealOb = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-}, { threshold: 0.1 });
-document.querySelectorAll('.video-card.reveal').forEach(el => videoRevealOb.observe(el));
+initHeroSlideshow();

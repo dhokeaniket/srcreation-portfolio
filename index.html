@@ -21,6 +21,7 @@
   <!-- LOADER -->
   <div id="loader">
     <div class="loader-inner">
+      <img src="assets/logo.svg" class="logo-svg" alt="SR Creation Logo" style="width:44px;height:44px;"/>
       <span>SR</span><span class="loader-dot">.</span><span>CREATION</span>
     </div>
     <div class="loader-bar"></div>
@@ -28,41 +29,68 @@
 
   <!-- NAV -->
   <nav id="navbar">
-    <div class="nav-logo">SR<span>.</span>CREATION</div>
-    <ul class="nav-links">
-      <li><a href="#home">Home</a></li>
-      <li><a href="#gallery">Work</a></li>
-      <li><a href="#videos">Videos</a></li>
-      <li><a href="#services">Services</a></li>
-      <li><a href="#about">About</a></li>
-      <li><a href="#contact">Contact</a></li>
-    </ul>
+    <div class="nav-logo-container">
+      <img src="assets/logo.svg" class="logo-svg" alt="SR Creation Logo" style="width:36px;height:36px;"/>
+      <div class="nav-logo">SR<span>.</span>CREATION</div>
+    </div>
+    
+    <!-- On-screen direct redirection links -->
+    <div class="nav-direct-links">
+      <a href="#gallery" class="nav-direct-link">Portfolio</a>
+      <a href="#contact" class="nav-direct-btn">Book Session</a>
+    </div>
+
     <div class="nav-right">
       <a href="admin/login.html" class="nav-admin-btn"><i class="fa fa-lock"></i></a>
-      <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+      <!-- Three-dot menu button -->
+      <div class="three-dot-menu-btn" id="threeDotBtn">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
     </div>
   </nav>
 
-  <!-- MOBILE MENU -->
-  <div class="mobile-menu" id="mobileMenu">
-    <a href="#home">Home</a>
-    <a href="#gallery">Work</a>
-    <a href="#videos">Videos</a>
-    <a href="#services">Services</a>
-    <a href="#about">About</a>
-    <a href="#contact">Contact</a>
-    <a href="admin/login.html">Admin</a>
+  <!-- THREE-DOT OVERLAY MENU -->
+  <div class="menu-overlay" id="menuOverlay">
+    <div class="menu-overlay-bg" id="menuOverlayBg"></div>
+    <div class="menu-content">
+      <button class="menu-close-btn" id="menuCloseBtn"><i class="fa fa-times"></i></button>
+      <div class="menu-logo-container">
+        <img src="assets/logo.svg" class="logo-svg" alt="SR Creation Logo" style="width:36px;height:36px;"/>
+        <div class="nav-logo" style="font-size:1.6rem;">SR<span>.</span>CREATION</div>
+      </div>
+      <p class="menu-subtitle">ALL OUR SECTIONS</p>
+      <div class="menu-links">
+        <a href="#home" class="menu-link">Home</a>
+        <a href="#gallery" class="menu-link">Portfolio</a>
+        <a href="#videos" class="menu-link">Videos</a>
+        <a href="#services" class="menu-link">Services</a>
+        <a href="#about" class="menu-link">About Me</a>
+        <a href="#contact" class="menu-link">Book Session</a>
+        <a href="admin/login.html" class="menu-link">Admin Panel</a>
+      </div>
+    </div>
   </div>
 
   <!-- HERO -->
   <section id="home" class="hero">
-    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-bg-container">
+      <div class="hero-bg active" id="heroBg"></div>
+      <div class="hero-bg" id="heroBgNext"></div>
+    </div>
     <div class="hero-overlay"></div>
     <canvas id="particles"></canvas>
     <div class="hero-content">
       <p class="hero-tagline">Photography & Videography</p>
-      <h1 class="hero-title">CAPTURING<br/><span>MOMENTS</span><br/>THAT LAST</h1>
+      <h1 class="hero-title">SR<span>.</span>CREATION</h1>
       <p class="hero-sub">Visual storytelling through the lens of passion and precision.</p>
+      
+      <!-- BEST SHOOTS NAVIGATION (VERTICAL PLACING) -->
+      <div class="best-shoots-nav" id="bestShootsNav">
+        <!-- populated dynamically from JS -->
+      </div>
+
       <div class="hero-btns">
         <a href="#gallery" class="btn-primary">View Work</a>
         <a href="#contact" class="btn-outline">Book a Session</a>
@@ -72,7 +100,7 @@
   </section>
 
   <!-- STATS -->
-  <section class="stats">
+  <section class="stats hidden-section">
     <div class="stat-item reveal reveal-delay-1"><span class="stat-num" data-target="500">0</span><span>+</span><p>Projects Done</p></div>
     <div class="stat-item reveal reveal-delay-2"><span class="stat-num" data-target="200">0</span><span>+</span><p>Happy Clients</p></div>
     <div class="stat-item reveal reveal-delay-3"><span class="stat-num" data-target="5">0</span><span>+</span><p>Years Experience</p></div>
@@ -80,7 +108,7 @@
   </section>
 
   <!-- GALLERY — Horizontal Scroll Slider -->
-  <section id="gallery" class="gallery-section">
+  <section id="gallery" class="gallery-section hidden-section">
     <div class="section-header reveal">
       <p class="section-tag">Portfolio</p>
       <h2>MY WORK</h2>
@@ -105,7 +133,7 @@
   </section>
 
   <!-- VIDEO SECTION -->
-  <section id="videos" class="video-section">
+  <section id="videos" class="video-section hidden-section">
     <div class="section-header reveal">
       <p class="section-tag">Cinematic Work</p>
       <h2>VIDEOS</h2>
@@ -154,7 +182,7 @@
   </div>
 
   <!-- SERVICES -->
-  <section id="services" class="services-section">
+  <section id="services" class="services-section hidden-section">
     <div class="section-header reveal">
       <p class="section-tag">What I Offer</p>
       <h2>SERVICES</h2>
@@ -165,7 +193,7 @@
   </section>
 
   <!-- ABOUT -->
-  <section id="about" class="about-section">
+  <section id="about" class="about-section hidden-section">
     <div class="about-img reveal reveal-left">
       <div class="about-img-frame" id="aboutImg">
         <img src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&q=80" alt="Photographer" id="aboutPhoto"/>
@@ -183,7 +211,7 @@
   </section>
 
   <!-- TESTIMONIALS -->
-  <section class="testimonials-section">
+  <section class="testimonials-section hidden-section">
     <div class="section-header reveal">
       <p class="section-tag">Client Love</p>
       <h2>TESTIMONIALS</h2>
@@ -194,7 +222,7 @@
   </section>
 
   <!-- CONTACT -->
-  <section id="contact" class="contact-section">
+  <section id="contact" class="contact-section hidden-section">
     <div class="section-header reveal">
       <p class="section-tag">Get In Touch</p>
       <h2>BOOK A SESSION</h2>
@@ -235,8 +263,11 @@
   </section>
 
   <!-- FOOTER -->
-  <footer class="footer">
-    <div class="footer-logo">SR<span>.</span>CREATION</div>
+  <footer class="footer hidden-section">
+    <div class="footer-logo-container" style="display:flex;align-items:center;justify-content:center;gap:0.6rem;margin-bottom:0.5rem;">
+      <img src="assets/logo.svg" class="logo-svg" alt="SR Creation Logo" style="width:44px;height:44px;"/>
+      <div class="footer-logo" style="margin-bottom:0;">SR<span>.</span>CREATION</div>
+    </div>
     <p>Photography & Videography</p>
     <p class="footer-copy">&copy; <span id="footerYear"></span> SR Creation. All rights reserved.</p>
   </footer>
